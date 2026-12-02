@@ -3702,5 +3702,162 @@ async function renderResolution(){
   drawTags(); draw();
 }
 </script>
+
+<style>
+.ns-stat.old{order:-2}.ns-stat.total{order:-1}
+.mm-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.mm-stat{background:#e9e9f2;border-radius:18px;padding:12px 6px;text-align:center;box-shadow:6px 6px 13px #c6c6d6,-6px -6px 13px #fff}
+.mm-stat b{display:block;font-size:15px;font-weight:700;color:#2b2a3a}
+.mm-stat span{font-size:11.5px;color:#6d6b8a}
+.mm-stat.al b{color:#e11d48}
+.mm-bar{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.mm-chips{display:flex;gap:10px;overflow-x:auto;flex:1;padding:6px 8px 12px 4px;margin:-6px 0 -12px -4px;scrollbar-width:none}
+.mm-chips::-webkit-scrollbar{display:none}
+.mm-chip{flex:none;height:38px;padding:0 15px;border:0;border-radius:19px;background:#e9e9f2;box-shadow:4px 4px 8px #c6c6d6,-4px -4px 8px #fff;font:600 13.5px 'Hind Siliguri',sans-serif;color:#6d6b8a;cursor:pointer}
+.mm-chip.on{box-shadow:inset 3px 3px 6px #c6c6d6,inset -3px -3px 6px #fff;color:#6c3dd5;font-weight:700}
+.mm-sel{height:38px;border:0;border-radius:13px;background:#e9e9f2;box-shadow:4px 4px 8px #c6c6d6,-4px -4px 8px #fff;font:600 13px 'Hind Siliguri',sans-serif;color:#2b2a3a;padding:0 8px}
+.mm-lg{display:flex;gap:14px;font-size:11px;color:#6d6b8a;margin:4px 2px 14px;flex-wrap:wrap}
+.mm-lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.mm-c{background:#e9e9f2;border-radius:24px;margin-bottom:18px;overflow:hidden;box-shadow:6px 6px 13px #c6c6d6,-6px -6px 13px #fff}
+.mm-h{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:50px 1fr auto;gap:12px;align-items:center;padding:16px;cursor:pointer}
+.mm-av{width:50px;height:50px;border-radius:50%;object-fit:cover;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:21px;color:#fff;box-shadow:4px 4px 8px #c6c6d6,-4px -4px 8px #fff}
+.mm-nm{font-weight:700;font-size:15.5px;color:#2b2a3a;line-height:1.25}
+.mm-rl{font-size:12px;color:#8b8aa0;margin-top:1px}
+.mm-r{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.mm-sv{font-weight:800;font-size:14.5px;color:#4c1d95}
+.mm-bd{font-size:11.5px;font-weight:700;padding:2px 10px;border-radius:10px;white-space:nowrap;margin-left:4px}
+.mm-bd.ok{background:#d6efe2;color:#1f7a52}.mm-bd.due{background:#f6dde3;color:#b4233a}.mm-bd.loan{background:#f6e8c8;color:#8a5a00}
+.mm-strip{display:flex;gap:6px;margin:0 16px 16px;padding:10px 12px 8px;border-radius:14px;box-shadow:inset 3px 3px 6px #c6c6d6,inset -3px -3px 6px #fff}
+.mm-sq{flex:1;text-align:center;font-size:10.5px;color:#6d6b8a;min-width:0}
+.mm-sq i{display:block;height:10px;border-radius:5px;margin-bottom:3px;background:#d3d0e3}
+.mm-sq.p i{background:#6c3dd5}.mm-sq.x i{background:#c0334f}
+.mm-d{display:none;padding:2px 16px 16px}
+.mm-c.open .mm-d{display:block}
+.mm-g{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin:0 0 16px;padding:14px;border-radius:16px;box-shadow:inset 3px 3px 6px #c6c6d6,inset -3px -3px 6px #fff}
+.mm-g dt{font-size:12px;color:#6d6b8a}.mm-g dd{margin:0;font-weight:700;font-size:14px;color:#2b2a3a}
+.mm-btn{width:100%;height:48px;border:0;border-radius:16px;background:#e9e9f2;box-shadow:4px 4px 8px #c6c6d6,-4px -4px 8px #fff;font:700 15px 'Hind Siliguri',sans-serif;color:#4c1d95;cursor:pointer}
+.mm-btn:active{box-shadow:inset 3px 3px 6px #c6c6d6,inset -3px -3px 6px #fff}
+.mm-em{text-align:center;padding:36px 16px;color:#8b8aa0}
+</style>
+<script>
+(function(){
+var MS=['জানু','ফেব্রু','মার্চ','এপ্রি','মে','জুন','জুলাই','আগস্ট','সেপ্ট','অক্টো','নভে','ডিসে'];
+var MM={f:'all',s:'name',open:null,list:[]};
+var bn2en=function(s){return String(s==null?'':s).replace(/[০-৯]/g,function(d){return '০১২৩৪৫৬৭৮৯'.indexOf(d)})};
+var num=function(v){return Number(String(v==null?'':v).replace(/[,৳ ]/g,''))||0};
+
+function parse(rows){
+  var blocks=[],years=[],by={},loan=0;
+  rows=rows||[];
+  for(var i=0;i<rows.length;i++){
+    var r=rows[i]; if(!r) continue;
+    var label=String(r[1]||'').trim();
+    if(label==='মাস'){
+      var m=[];
+      for(var k=1;k<=12;k++){
+        var x=rows[i+k];
+        if(!x||!String(x[1]||'').trim()) break;
+        m.push(num(x[2]));
+      }
+      blocks.push(m);
+    } else if(label.indexOf('সালের জমা')>=0){
+      var nm=bn2en(label).match(/\d+/);
+      if(nm) years.push(nm[0].length===2?2000+parseInt(nm[0],10):parseInt(nm[0],10));
+    }
+  }
+  blocks.forEach(function(m,bi){ if(years[bi]) by[years[bi]]=m; });
+  var idx=[],q;
+  for(q=1;q<=12;q++) idx.push(q);
+  for(q=15;q<=26;q++) idx.push(q);
+  for(var j=0;j<idx.length;j++){
+    var row=rows[idx[j]];
+    if(row&&Number(row[5])>0){ loan=Number(row[5]); break; }
+  }
+  return {by:by,loan:loan};
+}
+
+function strip(by,today){
+  var out=[];
+  for(var k=5;k>=0;k--){
+    var d=new Date(today.getFullYear(),today.getMonth()-k,1);
+    var y=d.getFullYear(),mi=d.getMonth(),arr=by[y],val=arr?arr[mi]:0;
+    var cls;
+    if(val>0) cls='p';
+    else if(new Date(y,mi+1,15)>=today) cls='n';
+    else cls='x';
+    out.push({c:cls,l:MS[mi]});
+  }
+  return out;
+}
+
+function tagsOf(o){
+  var t=[]; if(o.baki>0) t.push('due'); if(o.loan>0) t.push('loan'); if(!t.length) t.push('ok'); return t;
+}
+
+function draw(){
+  var el=document.getElementById('member-list-content'); if(!el) return;
+  var fmt=fmtTaka,L=MM.list.slice();
+  var tot=MM.list.reduce(function(s,o){return s+o.joma},0);
+  var nd=MM.list.filter(function(o){return o.baki>0}).length;
+  if(MM.f!=='all') L=L.filter(function(o){return tagsOf(o).indexOf(MM.f)>=0});
+  L.sort(function(a,b){
+    if(MM.s==='sav') return b.joma-a.joma;
+    if(MM.s==='due') return (b.baki>0?1:0)-(a.baki>0?1:0);
+    return MEMBERS[a.i].bn.localeCompare(MEMBERS[b.i].bn);
+  });
+  var h='<div class="mm-stats">'+
+    '<div class="mm-stat"><b>'+MM.list.length+' জন</b><span>মোট সদস্য</span></div>'+
+    '<div class="mm-stat"><b>'+fmt(tot)+'</b><span>মোট জমা</span></div>'+
+    '<div class="mm-stat'+(nd?' al':'')+'"><b>'+nd+' জন</b><span>বকেয়া সদস্য</span></div></div>';
+  var F=[['all','সব'],['ok','নিয়মিত'],['due','বকেয়া'],['loan','ঋণী']];
+  h+='<div class="mm-bar"><div class="mm-chips">'+F.map(function(f){
+    return '<button class="mm-chip'+(MM.f===f[0]?' on':'')+'" onclick="mmFilter(\''+f[0]+'\')">'+f[1]+'</button>';
+  }).join('')+'</div><select class="mm-sel" aria-label="সাজান" onchange="mmSort(this.value)">'+
+    '<option value="name"'+(MM.s==='name'?' selected':'')+'>নাম</option>'+
+    '<option value="sav"'+(MM.s==='sav'?' selected':'')+'>জমা বেশি</option>'+
+    '<option value="due"'+(MM.s==='due'?' selected':'')+'>বকেয়া আগে</option></select></div>'+
+    '<div class="mm-lg"><span><i style="background:#6c3dd5"></i>জমা</span><span><i style="background:#c0334f"></i>বকেয়া</span><span><i style="background:#d3d0e3"></i>সময় আছে</span><span>গত ৬ মাস</span></div>';
+  if(!L.length) h+='<div class="mm-em">কোনো সদস্য পাওয়া যায়নি।</div>';
+  L.forEach(function(o){
+    var m=MEMBERS[o.i],open=MM.open===o.i;
+    var av=m.photo?'<img class="mm-av" src="'+m.photo+'" alt="">':
+      '<div class="mm-av" style="background:'+MEMBER_COLORS[o.i%MEMBER_COLORS.length]+'">'+m.bn.charAt(0)+'</div>';
+    var tg=tagsOf(o).map(function(t){return '<span class="mm-bd '+t+'">'+({ok:'নিয়মিত',due:'বকেয়া',loan:'ঋণী'})[t]+'</span>'}).join('');
+    var st=o.strip.map(function(s){return '<div class="mm-sq '+s.c+'"><i></i>'+s.l+'</div>'}).join('');
+    h+='<article class="mm-c'+(open?' open':'')+'">'+
+      '<button class="mm-h" onclick="mmToggle('+o.i+')" aria-expanded="'+open+'">'+av+
+      '<div><div class="mm-nm">'+m.bn+'</div><div class="mm-rl">'+m.role+'</div></div>'+
+      '<div class="mm-r"><span class="mm-sv">'+fmt(o.joma)+'</span><span>'+tg+'</span></div></button>'+
+      '<div class="mm-strip">'+st+'</div>'+
+      '<div class="mm-d"><dl class="mm-g">'+
+      '<div><dt>ফোন</dt><dd>'+m.name+'</dd></div><div><dt>পদ</dt><dd>'+m.role+'</dd></div>'+
+      '<div><dt>বকেয়া পাওনা</dt><dd>'+(o.baki>0?fmt(o.baki):'নেই')+'</dd></div>'+
+      '<div><dt>চলমান ধার</dt><dd>'+(o.loan>0?fmt(o.loan):'নেই')+'</dd></div></dl>'+
+      '<button class="mm-btn" onclick="openMemberPopup('+o.i+')">হিসাব দেখুন</button></div></article>';
+  });
+  el.innerHTML=h;
+}
+
+window.mmFilter=function(f){MM.f=f;draw()};
+window.mmSort=function(s){MM.s=s;draw()};
+window.mmToggle=function(i){MM.open=(MM.open===i)?null:i;draw()};
+
+window.renderMemberList=async function(){
+  var el=document.getElementById('member-list-content');
+  el.innerHTML='<div class="loading"><div class="spinner"></div>লোড হচ্ছে...</div>';
+  var res=await Promise.all([loadSummary()].concat(MEMBERS.map(function(m){return loadMemberData(m.sheet)})));
+  var data=res[0];
+  if(!data){ el.innerHTML='<div class="error-box">⚠️ ডেটা লোড হয়নি।</div>'; return; }
+  var today=new Date(); today.setHours(0,0,0,0);
+  MM.list=[];
+  for(var i=0;i<MEMBERS.length;i++){
+    var row=data[18+i]; if(!row) continue;
+    var p=parse(res[i+1]);
+    MM.list.push({i:i,joma:Number(row[3]||0),baki:Number(row[5]||0),loan:p.loan,strip:strip(p.by,today)});
+  }
+  MM.open=null; draw();
+};
+})();
+</script>
 </body>
 </html>
