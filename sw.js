@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bondhumohol-cache-v7';
+const CACHE_NAME = 'bondhumohol-cache-v8';
 const FILES_TO_CACHE = [
   './index.html',
   './manifest.json',
