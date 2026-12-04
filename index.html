@@ -3891,5 +3891,164 @@ if(el) new MutationObserver(fix).observe(el,{childList:true});
 #loan-summary-cards>div>div:nth-child(2){font-size:13px!important;overflow-wrap:anywhere}
 #loan-summary-cards>div>div:nth-child(3){font-size:11px!important;margin-top:2px!important}
 </style>
+
+<style>
+.mm-row{display:flex;gap:8px}
+.mm-row .mm-btn{flex:1;width:auto}
+.mm-pz{background:#6c3dd5;color:#fff;box-shadow:4px 4px 8px #c6c6d6,-4px -4px 8px #fff}
+#pz-ov{position:fixed;inset:0;z-index:9600;background:rgba(36,26,77,.55);display:none;align-items:flex-end}
+#pz-ov.open{display:flex}
+#pz-panel{width:100%;max-height:94vh;overflow-y:auto;background:#ede9fe;border-radius:24px 24px 0 0;padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+.pz-h{width:40px;height:4px;border-radius:2px;background:#c9c3e6;margin:0 auto 10px}
+.pz-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.pz-top b{font-size:15px;color:#2b2a3a}
+.pz-x{width:34px;height:34px;border:0;border-radius:50%;background:#e9e9f2;box-shadow:3px 3px 6px #c6c6d6,-3px -3px 6px #fff;font-size:16px;cursor:pointer;color:#4c1d95}
+#pz-cv{display:block;margin:0 auto;width:100%;max-width:300px;height:auto;border-radius:16px}
+.pz-b{display:flex;gap:10px;max-width:300px;margin:12px auto 0}
+.pz-b button{flex:1;height:46px;border:0;border-radius:14px;font:700 13.5px 'Hind Siliguri',sans-serif;cursor:pointer}
+.pz-s{background:#e9e9f2;color:#4c1d95;box-shadow:4px 4px 8px #c6c6d6,-4px -4px 8px #fff}
+.pz-w{background:#1f7a52;color:#fff}
+</style>
+<script>
+(function(){
+var W=1080,H=1350,GOAL0=200000,STEP=50000,BN='০১২৩৪৫৬৭৮৯';
+var bn=function(s){return String(s).replace(/\d/g,function(d){return BN[d]})};
+var lk=function(n){var v=n/100000;return bn(Number.isInteger(v)?v:v.toFixed(1))+' লাখ'};
+var cur={blob:null,name:'statement'};
+
+function ensureUI(){
+  if(document.getElementById('pz-ov')) return;
+  var d=document.createElement('div');
+  d.id='pz-ov';
+  d.innerHTML='<div id="pz-panel"><div class="pz-h"></div>'+
+    '<div class="pz-top"><b>সদস্য স্টেটমেন্ট পোস্টার</b><button class="pz-x" id="pz-close" aria-label="বন্ধ করুন">✕</button></div>'+
+    '<canvas id="pz-cv" width="'+W+'" height="'+H+'"></canvas>'+
+    '<div class="pz-b"><button class="pz-s" id="pz-save">ছবি সেভ</button><button class="pz-w" id="pz-share">হোয়াটসঅ্যাপে পাঠান</button></div></div>';
+  document.body.appendChild(d);
+  d.addEventListener('click',function(e){ if(e.target===d) closePz(); });
+  document.getElementById('pz-close').onclick=closePz;
+  document.getElementById('pz-save').onclick=function(){ if(cur.blob){ saveBlob(cur.blob,cur.name); showToast('✅ ছবি সেভ হয়েছে'); } };
+  document.getElementById('pz-share').onclick=shareImg;
+}
+function closePz(){ var o=document.getElementById('pz-ov'); if(o) o.classList.remove('open'); }
+
+function rr(c,x,y,w,h,r){
+  c.beginPath(); c.moveTo(x+r,y); c.lineTo(x+w-r,y); c.arcTo(x+w,y,x+w,y+r,r);
+  c.lineTo(x+w,y+h-r); c.arcTo(x+w,y+h,x+w-r,y+h,r); c.lineTo(x+r,y+h); c.arcTo(x,y+h,x,y+h-r,r);
+  c.lineTo(x,y+r); c.arcTo(x,y,x+r,y,r); c.closePath();
+}
+function mixed(c,parts,y){
+  var tw=0,i;
+  for(i=0;i<parts.length;i++){ c.font=parts[i].f; parts[i].w=c.measureText(parts[i].t).width; tw+=parts[i].w; }
+  var x=(W-tw)/2; c.textAlign='left';
+  for(i=0;i<parts.length;i++){ c.font=parts[i].f; c.fillStyle=parts[i].c; c.fillText(parts[i].t,x,y); x+=parts[i].w; }
+  c.textAlign='center';
+}
+function loadImg(src){
+  return new Promise(function(res){
+    if(!src) return res(null);
+    var im=new Image(); im.onload=function(){res(im)}; im.onerror=function(){res(null)}; im.src=src;
+  });
+}
+
+async function openPoster(i){
+  ensureUI();
+  var ov=document.getElementById('pz-ov'); ov.classList.add('open');
+  var m=MEMBERS[i];
+  var sm=summaryData; if(!sm) sm=await loadSummary();
+  var row=(sm||[])[18+i]||[];
+  var s=Number(row[3]||0), baki=Number(row[5]||0);
+  var goal=Math.max(GOAL0,(Math.floor(s/STEP)+1)*STEP);
+  var base=s<GOAL0?0:goal-STEP;
+  var p=Math.max(0,Math.min(1,(s-base)/(goal-base)));
+  var ticks=[]; for(var t=GOAL0;t<goal;t+=STEP) ticks.push(t);
+  if(ticks.length>5) ticks=ticks.slice(-5);
+  try{ await Promise.all([document.fonts.load('400 40px "Hind Siliguri"'),document.fonts.load('600 40px "Hind Siliguri"'),document.fonts.load('700 40px "Hind Siliguri"')]); }catch(e){}
+  var photo=await loadImg(m.photo);
+
+  var cv=document.getElementById('pz-cv'), c=cv.getContext('2d');
+  var F=function(w,px){return w+' '+px+'px "Hind Siliguri", sans-serif'};
+  c.clearRect(0,0,W,H);
+  c.fillStyle='#f1eefc'; c.fillRect(0,0,W,H);
+  c.strokeStyle='#ddd5f5'; c.lineWidth=4; rr(c,20,20,W-40,H-40,40); c.stroke();
+  c.textAlign='center'; c.textBaseline='middle';
+
+  c.fillStyle='#6d6b8a'; c.font=F(500,38); c.fillText('বন্ধু মহল সমবায় সমিতি 2',W/2,115);
+  c.fillStyle='#241a4d'; c.font=F(700,58); c.fillText('আপনার সঞ্চয়ের অগ্রগতি',W/2,200);
+
+  var cx=W/2,cy=570,r=235;
+  c.lineWidth=46; c.lineCap='round';
+  c.strokeStyle='#ddd5f5'; c.beginPath(); c.arc(cx,cy,r,0,Math.PI*2); c.stroke();
+  if(p>0){ c.strokeStyle='#6c3dd5'; c.beginPath(); c.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+Math.PI*2*p); c.stroke(); }
+  c.fillStyle='#241a4d'; c.font=F(700,78); c.fillText(fmtTaka(s),cx,cy-14);
+  c.fillStyle='#6d6b8a'; c.font=F(500,38); c.fillText((base===0?'লক্ষ্যের ':'ধাপের ')+Math.round(p*100)+'%',cx,cy+62);
+
+  c.fillStyle='#241a4d'; c.font=F(500,46); c.fillText(lk(goal)+' টাকার লক্ষ্যে পৌঁছাতে',W/2,905);
+  mixed(c,[{t:'আর মাত্র ',f:F(500,50),c:'#241a4d'},{t:fmtTaka(goal-s),f:F(700,54),c:'#4c1d95'},{t:' বাকি',f:F(500,50),c:'#241a4d'}],980);
+
+  if(ticks.length){
+    c.font=F(700,34); var pad=26,gap=16,ws=[],tot=0,k;
+    for(k=0;k<ticks.length;k++){ var w=c.measureText('✓ '+lk(ticks[k])).width+pad*2; ws.push(w); tot+=w; }
+    tot+=gap*(ticks.length-1);
+    var x=(W-tot)/2;
+    for(k=0;k<ticks.length;k++){
+      c.fillStyle='#d6efe2'; rr(c,x,1040,ws[k],62,31); c.fill();
+      c.fillStyle='#1f7a52'; c.textAlign='left'; c.fillText('✓ '+lk(ticks[k]),x+pad,1072); c.textAlign='center';
+      x+=ws[k]+gap;
+    }
+  }
+
+  c.fillStyle='#ffffff'; rr(c,200,1140,680,128,40); c.fill();
+  var ax=270,ay=1204;
+  c.save(); c.beginPath(); c.arc(ax,ay,44,0,Math.PI*2); c.closePath(); c.clip();
+  if(photo){
+    var sz=Math.min(photo.width,photo.height);
+    c.drawImage(photo,(photo.width-sz)/2,(photo.height-sz)/2,sz,sz,ax-44,ay-44,88,88);
+  } else { c.fillStyle='#6c3dd5'; c.fillRect(ax-44,ay-44,88,88); c.fillStyle='#fff'; c.font=F(700,44); c.fillText(m.bn.charAt(0),ax,ay+2); }
+  c.restore();
+  c.textAlign='left';
+  c.fillStyle='#241a4d'; c.font=F(700,42); c.fillText(m.bn,340,1186);
+  c.fillStyle='#1f7a52'; c.font=F(600,32); c.fillText(baki>0?m.role:'নিয়মিত সদস্য',340,1236);
+  c.textAlign='center';
+  c.fillStyle='#8b8aa0'; c.font=F(500,30);
+  c.fillText(new Date().toLocaleDateString('en-GB',{year:'numeric',month:'long',day:'numeric'}),W/2,1306);
+
+  cur.name='bondhu-mahal-'+m.sheet;
+  cur.blob=await new Promise(function(res){ cv.toBlob(function(b){res(b)},'image/png'); });
+}
+
+function saveBlob(blob,name){
+  var u=URL.createObjectURL(blob), a=document.createElement('a');
+  a.href=u; a.download=name+'.png'; document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(u); a.remove(); },1500);
+}
+async function shareImg(){
+  if(!cur.blob) return;
+  var file=new File([cur.blob],cur.name+'.png',{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{ await navigator.share({files:[file],title:'সদস্য স্টেটমেন্ট',text:'বন্ধু মহল সমবায় সমিতি 2'}); return; }
+    catch(e){ if(e&&e.name==='AbortError') return; }
+  }
+  saveBlob(cur.blob,cur.name);
+  showToast('ছবি সেভ হয়েছে, এখন হোয়াটসঅ্যাপ থেকে পাঠান');
+}
+window.openPoster=openPoster;
+
+function addBtns(){
+  var el=document.getElementById('member-list-content'); if(!el) return;
+  el.querySelectorAll('.mm-d').forEach(function(d){
+    if(d.querySelector('.mm-row')) return;
+    var b=d.querySelector('.mm-btn'); if(!b) return;
+    var mt=(b.getAttribute('onclick')||'').match(/openMemberPopup\((\d+)\)/); if(!mt) return;
+    var row=document.createElement('div'); row.className='mm-row';
+    b.parentNode.insertBefore(row,b); row.appendChild(b);
+    var pb=document.createElement('button'); pb.className='mm-btn mm-pz'; pb.textContent='🖼️ পোস্টার';
+    pb.setAttribute('onclick','openPoster('+mt[1]+')'); row.appendChild(pb);
+  });
+}
+var host=document.getElementById('member-list-content');
+if(host){ new MutationObserver(addBtns).observe(host,{childList:true}); addBtns(); }
+})();
+</script>
 </body>
 </html>
