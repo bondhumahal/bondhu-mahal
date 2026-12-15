@@ -4050,5 +4050,282 @@ var host=document.getElementById('member-list-content');
 if(host){ new MutationObserver(addBtns).observe(host,{childList:true}); addBtns(); }
 })();
 </script>
+
+<!-- ===== চার্ট পেজ: লক্ষ্যমাত্রা গ্রাফ + চাঁদা পরিশোধের ছক ===== -->
+<style>
+.gl-card{background:#e9e9f2;border-radius:22px;padding:16px 14px;margin-bottom:14px;box-shadow:6px 6px 13px #c6c6d6,-6px -6px 13px #fff}
+.gl-t{font-size:15px;font-weight:700;color:#2b2a3a}
+.gl-s{font-size:12px;color:#6d6b8a;margin:2px 0 12px}
+.gl-yrs{display:flex;gap:10px;overflow-x:auto;padding:4px 4px 10px;margin:0 -4px;scrollbar-width:none}
+.gl-yrs::-webkit-scrollbar{display:none}
+.gl-yp{flex:none;padding:7px 18px;border-radius:20px;font-size:13.5px;font-weight:600;color:#5b27b6;background:#e9e9f2;cursor:pointer;box-shadow:4px 4px 9px #c6c6d6,-4px -4px 9px #fff;-webkit-tap-highlight-color:transparent}
+.gl-yp.on{background:linear-gradient(135deg,#4b1fa8,#7c3aed,#d946ef);color:#fff;box-shadow:0 4px 12px rgba(91,39,182,.35)}
+.gl-lab{font-size:12px;color:#6d6b8a;margin:0 0 6px}
+.gl-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:6px;border-radius:16px;box-shadow:inset 3px 3px 6px #c6c6d6,inset -3px -3px 6px #fff;margin-bottom:6px}
+.gl-sb{-webkit-appearance:none;appearance:none;height:42px;border-radius:12px;font:600 13.5px 'Hind Siliguri',sans-serif;cursor:pointer;padding:0 6px;background:#e9e9f2;color:#3b2a78;border:1.5px solid #b9b0dc;box-shadow:3px 3px 6px #c6c6d6,-3px -3px 6px #fff}
+.gl-sb.on{background:linear-gradient(135deg,#4b1fa8,#7c3aed,#d946ef);color:#fff;border-color:transparent;box-shadow:0 3px 8px rgba(124,58,237,.35)}
+.gl-now{font-size:12px;color:#5b21b6;text-align:center;margin:0 0 12px}
+.gl-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.gl-tile{border-radius:14px;padding:10px 12px;box-shadow:inset 3px 3px 6px #c6c6d6,inset -3px -3px 6px #fff}
+.gl-tile span{display:block;font-size:12px;color:#6d6b8a}
+.gl-tile b{display:block;font-size:17px;font-weight:700;color:#2b2a3a;margin-top:2px}
+.gl-tile b.red{color:#b4233a}.gl-tile b.amb{color:#8a5a00}
+.gl-pr{display:flex;justify-content:space-between;font-size:12px;color:#6d6b8a;margin-bottom:5px}
+.gl-pr b{color:#5b21b6}
+.gl-bar{height:10px;border-radius:6px;box-shadow:inset 2px 2px 4px #c6c6d6,inset -2px -2px 4px #fff;margin-bottom:12px}
+.gl-bar i{display:block;height:10px;border-radius:6px;background:linear-gradient(90deg,#7c3aed,#d946ef)}
+.gl-lg{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:#6d6b8a;margin-bottom:8px}
+.gl-lg span{display:flex;align-items:center;gap:4px}
+.gl-lg i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.gl-msg{margin-top:10px;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.6}
+.gl-msg.warn{background:#fdf1d9;color:#633806}
+.gl-msg.good{background:#d6efe2;color:#1f7a52}
+.gl-msg.neu{background:#e3e0f1;color:#4a3d7a}
+.gl-grid{display:grid;grid-template-columns:58px repeat(6,minmax(0,1fr)) 38px;gap:5px;align-items:center;font-size:12px;color:#2b2a3a}
+.gl-grid .h{text-align:center;font-size:11px;color:#6d6b8a}
+.gl-grid .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.gl-grid .p{text-align:center;font-weight:700;font-size:12px;color:#5b21b6}
+.gl-c{-webkit-appearance:none;appearance:none;height:34px;border:0;border-radius:9px;font:700 14px 'Hind Siliguri',sans-serif;cursor:pointer;width:100%;padding:0}
+.gl-c.ok{background:#d6efe2;color:#1f7a52}
+.gl-c.warn{background:#f6e8c8;color:#8a5a00}
+.gl-c.due{background:#f6dde3;color:#b4233a}
+.gl-c.pend,.gl-c.none{background:#e9e9f2;color:#8b8aa0;box-shadow:inset 2px 2px 4px #c6c6d6,inset -2px -2px 4px #fff}
+.gl-c.sel{outline:2px solid #7c3aed}
+.gl-det{margin-top:10px;border-radius:12px;padding:10px 12px;font-size:13px;color:#4a3d7a;box-shadow:inset 3px 3px 6px #c6c6d6,inset -3px -3px 6px #fff}
+.gl-ky{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:#6d6b8a;margin-top:10px}
+</style>
+<script>
+(function(){
+var MF=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+var MS=['জানু','ফেব্রু','মার্চ','এপ্রি','মে','জুন','জুলাই','আগ','সেপ্টে','অক্টো','নভে','ডিসে'];
+var en=function(s){return String(s==null?'':s).replace(/[০-৯]/g,function(d){return '০১২৩৪৫৬৭৮৯'.indexOf(d)})};
+var num=function(v){return Number(en(v).replace(/[,৳ ]/g,''))||0};
+var tk=function(n){return '৳'+Math.round(n).toLocaleString('en-IN')};
+var LK={},BIN={},chart=null,GL={y:0,m:0},DU=[];
+
+function loadLokkho(){
+  return fetch(API_URL+'?sheet='+TARGET_SHEET).then(function(r){return r.json()}).then(function(j){
+    var o={};
+    ((j&&j.data)||[]).forEach(function(r){
+      if(!r) return;
+      var m=en(r[0]).match(/\d{4}/);
+      if(m) o[+m[0]]={joma:num(r[1]),lav:num(r[2]),total:num(r[3])};
+    });
+    return o;
+  }).catch(function(){return {}});
+}
+
+var MONTHS={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+MF.forEach(function(n,i){MONTHS[n]=i+1});
+function parseDate(raw){
+  var t=en(raw).trim(); if(!t) return null;
+  var yy=function(v){v=parseInt(v,10);return v<100?2000+v:v};
+  var m=t.match(/^(\d{4})-(\d{2})-(\d{2})T/);
+  if(m){var dt=new Date(t); if(!isNaN(dt)) return {y:dt.getFullYear(),m:dt.getMonth()+1};}
+  m=t.match(/(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/);
+  if(m) return {y:+m[1],m:+m[2]};
+  m=t.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4}|\d{2})\b/);
+  if(m) return {y:yy(m[3]),m:+m[2]};
+  m=t.match(/(\d{1,2})[\s\-\/.]*([^\s\d,.\/\-]+)[\s,.\-]*(\d{4}|\d{2})\b/);
+  if(m){var k=m[2].toLowerCase(),mo=MONTHS[k]||MONTHS[k.slice(0,3)]; if(mo) return {y:yy(m[3]),m:mo};}
+  return null;
+}
+function loadBin(){
+  return fetch(API_URL+'?sheet=Biniyog').then(function(r){return r.json()}).then(function(j){
+    var o={};
+    ((j&&j.data)||[]).slice(2,38).forEach(function(r){
+      if(!r) return;
+      var a=num(r[5]); if(!a) return;
+      var d=parseDate(r[4]); if(!d) return;
+      if(!o[d.y]) o[d.y]=Array(12).fill(0);
+      o[d.y][d.m-1]+=a;
+    });
+    return o;
+  }).catch(function(){return {}});
+}
+
+function memberMonths(rows){
+  var blocks=[],years=[],by={};
+  rows=rows||[];
+  for(var i=0;i<rows.length;i++){
+    var r=rows[i]; if(!r) continue;
+    var lb=String(r[1]||'').trim();
+    if(lb==='মাস'){
+      var m=[];
+      for(var k=1;k<=12;k++){
+        var x=rows[i+k];
+        if(!x||!String(x[1]||'').trim()) break;
+        m.push({s:num(x[2]),j:num(x[3]),p:num(x[4])});
+      }
+      blocks.push(m);
+    }else if(lb.indexOf('সালের জমা')>=0){
+      var nm=en(lb).match(/\d+/);
+      if(nm) years.push(nm[0].length===2?2000+parseInt(nm[0],10):parseInt(nm[0],10));
+    }
+  }
+  blocks.forEach(function(m,bi){if(years[bi]) by[years[bi]]=m});
+  return by;
+}
+
+function status(rec,y,mi,today){
+  if(rec.p>0) return 'due';
+  if(rec.s>0) return rec.j>0?'warn':'ok';
+  return (new Date(y,mi+1,15)>=today)?'pend':'due';
+}
+
+function drawGoal(){
+  var y=GL.y,m=GL.m;
+  var sv=(typeof YS_DATA!=='undefined'&&YS_DATA[y])||Array(12).fill(0);
+  var last=-1; sv.forEach(function(v,i){if(v>0) last=i});
+  var pf=BIN[y]||Array(12).fill(0);
+  var cum=[],a=0,b=0;
+  for(var i=0;i<=last;i++){a+=sv[i];b+=pf[i];cum.push(m?a+b:a)}
+  var cur=last>=0?cum[last]:0;
+  var t=LK[y];
+  var goal=t?(m?(t.total||(t.joma+t.lav)):t.joma):0;
+  var pace=goal/12;
+  var avg=last>=0?cur/(last+1):0;
+
+  var b0=document.getElementById('gl-m0'),b1=document.getElementById('gl-m1');
+  b0.className='gl-sb'+(m===0?' on':'');b1.className='gl-sb'+(m===1?' on':'');
+  b0.textContent=(m===0?'✓ ':'')+'শুধু সঞ্চয়';b1.textContent=(m===1?'✓ ':'')+'সঞ্চয় + লাভ';
+  document.getElementById('gl-now').textContent=m===0?'এখন দেখছেন: শুধু সদস্যদের জমা সঞ্চয়':'এখন দেখছেন: সঞ্চয় ও বিনিয়োগের লাভ মিলিয়ে সর্বমোট';
+  document.querySelectorAll('.gl-yp').forEach(function(p){p.classList.toggle('on',+p.getAttribute('data-y')===y)});
+
+  var pct=goal>0?Math.round(cur/goal*100):0;
+  document.getElementById('gl-cur').textContent=tk(cur);
+  document.getElementById('gl-goal').textContent=goal>0?tk(goal):'—';
+  document.getElementById('gl-pct').textContent=goal>0?pct+'%':'—';
+  document.getElementById('gl-bar').style.width=Math.min(100,pct)+'%';
+
+  var msg=document.getElementById('gl-msg');
+  if(!goal){
+    msg.className='gl-msg neu';
+    msg.textContent=y+' সালের লক্ষ্য Lokkho শিটে পাওয়া যায়নি।';
+  }else if(last<0){
+    msg.className='gl-msg neu';msg.textContent='এই বছরে এখনো কোনো জমা নেই।';
+  }else if(cur>=goal){
+    msg.className='gl-msg good';msg.textContent='✅ লক্ষ্য পূর্ণ হয়েছে।';
+  }else{
+    var diff=pace*(last+1)-cur,rem=11-last;
+    if(diff>0){
+      msg.className='gl-msg warn';
+      msg.textContent='লক্ষ্যের গতির চেয়ে '+tk(diff)+' পিছনে।'+(rem>0?' লক্ষ্য ছুঁতে বাকি '+rem+' মাসে মাসে '+tk((goal-cur)/rem)+' করে লাগবে।':'');
+    }else{
+      msg.className='gl-msg good';
+      msg.textContent='লক্ষ্যের গতির চেয়ে '+tk(-diff)+' এগিয়ে আছেন।';
+    }
+  }
+
+  var act=MS.map(function(_,i){return i<=last?cum[i]:null});
+  var tg=goal?MS.map(function(_,i){return Math.round(pace*(i+1))}):MS.map(function(){return null});
+  var pj=MS.map(function(_,i){return (last>=0&&last<11&&i>=last)?Math.round(cur+avg*(i-last)):null});
+  if(chart){chart.destroy();chart=null}
+  chart=new Chart(document.getElementById('gl-cv'),{type:'line',data:{labels:MS,datasets:[
+    {data:act,borderColor:'#6d28d9',backgroundColor:'rgba(124,58,237,0.12)',fill:true,borderWidth:2,pointRadius:2,tension:0.3},
+    {data:tg,borderColor:'#9a8fc0',borderDash:[6,4],borderWidth:1.5,pointRadius:0},
+    {data:pj,borderColor:'#c026d3',borderDash:[2,3],borderWidth:2,pointRadius:0,tension:0.3}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return ' '+tk(c.raw)}}}},
+    scales:{x:{ticks:{color:'#6b5f94',font:{size:10},autoSkip:false,maxRotation:60},grid:{display:false}},
+            y:{ticks:{color:'#6b5f94',font:{size:11},callback:function(v){return v>=1000?(v/1000)+' হা':v}},grid:{color:'rgba(107,95,148,0.15)'}}}}});
+}
+
+var TXT={ok:'সময়মতো জমা',warn:'দেরিতে জমা',due:'বকেয়া',pend:'জমার সময় আছে',none:'তথ্য নেই'};
+var SYM={ok:'✓',warn:'!',due:'×',pend:'·',none:'–'};
+function drawDues(){
+  var today=new Date();today.setHours(0,0,0,0);
+  var months=[];
+  for(var k=5;k>=0;k--){var d=new Date(today.getFullYear(),today.getMonth()-k,1);months.push({y:d.getFullYear(),m:d.getMonth()})}
+  var sumP=0,sumJ=0,h='<div class="h"></div>';
+  months.forEach(function(mo){h+='<div class="h">'+MS[mo.m]+'</div>'});
+  h+='<div class="h">নিয়ম</div>';
+  DU=[];
+  MEMBERS.forEach(function(mb,i){
+    var by=memberMonths(cachedData[mb.sheet]);
+    var cells=months.map(function(mo){
+      var rec=by[mo.y]&&by[mo.y][mo.m];
+      if(!rec) return {st:'none',mo:mo};
+      sumP+=rec.p;sumJ+=rec.j;
+      return {st:status(rec,mo.y,mo.m,today),rec:rec,mo:mo};
+    });
+    var base=cells.filter(function(c){return c.st==='ok'||c.st==='warn'||c.st==='due'});
+    var okc=cells.filter(function(c){return c.st==='ok'}).length;
+    var pc=base.length?Math.round(okc/base.length*100)+'%':'—';
+    h+='<div class="n">'+mb.bn.split(' ')[0]+'</div>';
+    cells.forEach(function(c,j){
+      DU.push({i:i,c:c});
+      h+='<button class="gl-c '+c.st+'" data-k="'+(DU.length-1)+'">'+SYM[c.st]+'</button>';
+    });
+    h+='<div class="p">'+pc+'</div>';
+  });
+  document.getElementById('gl-grid').innerHTML=h;
+  document.getElementById('gl-due').textContent=tk(sumP);
+  document.getElementById('gl-fine').textContent=tk(sumJ);
+  document.getElementById('gl-det').textContent='যেকোনো ঘরে চাপ দিন';
+}
+function dueClick(e){
+  var b=e.target.closest('[data-k]');if(!b) return;
+  var x=DU[+b.getAttribute('data-k')];
+  document.querySelectorAll('#gl-grid .gl-c.sel').forEach(function(o){o.classList.remove('sel')});
+  b.classList.add('sel');
+  var c=x.c,t=TXT[c.st];
+  if(c.rec){
+    if(c.st==='ok') t+=', '+tk(c.rec.s);
+    else if(c.st==='warn') t+=', জরিমানা '+tk(c.rec.j);
+    else if(c.st==='due'&&c.rec.p>0) t+=', '+tk(c.rec.p)+' বাকি';
+    else if(c.st==='due') t='এখনো জমা হয়নি';
+  }
+  document.getElementById('gl-det').textContent=MEMBERS[x.i].bn+', '+MF[c.mo.m]+' '+c.mo.y+': '+t;
+}
+
+function cardsHtml(years){
+  var pills=years.length>1?'<div class="gl-yrs">'+years.map(function(y){return '<div class="gl-yp" data-y="'+y+'" role="button" tabindex="0">'+y+'</div>'}).join('')+'</div>':'';
+  return '<div class="gl-card" id="gl-card">'+
+    '<div class="gl-t">🎯 সঞ্চয় বনাম লক্ষ্যমাত্রা</div><div class="gl-s">লক্ষ্য শিট থেকে, মাসে মাসে জমার গতি</div>'+pills+
+    '<div class="gl-lab">কোন হিসাব দেখবেন বেছে নিন:</div>'+
+    '<div class="gl-seg"><button class="gl-sb on" id="gl-m0"></button><button class="gl-sb" id="gl-m1"></button></div>'+
+    '<div class="gl-now" id="gl-now"></div>'+
+    '<div class="gl-tiles"><div class="gl-tile"><span>এখন পর্যন্ত জমা</span><b id="gl-cur"></b></div><div class="gl-tile"><span>বছরের লক্ষ্য</span><b id="gl-goal"></b></div></div>'+
+    '<div class="gl-pr"><span>অগ্রগতি</span><b id="gl-pct"></b></div>'+
+    '<div class="gl-bar"><i id="gl-bar" style="width:0"></i></div>'+
+    '<div class="gl-lg"><span><i style="background:#6d28d9"></i>প্রকৃত জমা</span><span><i style="background:#9a8fc0"></i>লক্ষ্যের গতি (ড্যাশ)</span><span><i style="background:#c026d3"></i>এই হারে চললে (ডট)</span></div>'+
+    '<div style="position:relative;width:100%;height:230px"><canvas id="gl-cv" role="img" aria-label="মাসভিত্তিক ক্রমবর্ধমান সঞ্চয় ও লক্ষ্য"></canvas></div>'+
+    '<div class="gl-msg neu" id="gl-msg"></div></div>'+
+    '<div class="gl-card">'+
+    '<div class="gl-t">📋 চাঁদা পরিশোধের অবস্থা</div><div class="gl-s">গত ৬ মাস, ঘরে চাপ দিলে বিস্তারিত</div>'+
+    '<div class="gl-tiles"><div class="gl-tile"><span>৬ মাসে মোট বকেয়া</span><b class="red" id="gl-due"></b></div><div class="gl-tile"><span>৬ মাসে মোট জরিমানা</span><b class="amb" id="gl-fine"></b></div></div>'+
+    '<div class="gl-grid" id="gl-grid"></div>'+
+    '<div class="gl-det" id="gl-det"></div>'+
+    '<div class="gl-ky"><span>✓ সময়মতো</span><span>! দেরিতে (জরিমানা)</span><span>× বকেয়া</span><span>· সময় আছে</span></div></div>';
+}
+
+async function addCards(){
+  var host=document.getElementById('charts-content');
+  if(!host||host.querySelector('.error-box')||document.getElementById('gl-card')) return;
+  var years=Object.keys(typeof YS_DATA!=='undefined'?YS_DATA:{}).map(Number).filter(function(y){return YS_DATA[y].some(function(v){return v>0})}).sort();
+  if(!years.length) return;
+  var res=await Promise.all([loadLokkho(),loadBin()]);
+  LK=res[0];BIN=res[1];
+  var now=new Date(),cy=(now.getMonth()===0&&now.getDate()<=15)?now.getFullYear()-1:now.getFullYear();
+  GL.y=years.indexOf(cy)>=0?cy:years[years.length-1];GL.m=0;
+  var html=cardsHtml(years),ys=host.querySelector('.ys-out');
+  if(ys) ys.insertAdjacentHTML('afterend',html); else host.insertAdjacentHTML('afterbegin',html);
+  document.getElementById('gl-m0').onclick=function(){GL.m=0;drawGoal()};
+  document.getElementById('gl-m1').onclick=function(){GL.m=1;drawGoal()};
+  document.querySelectorAll('.gl-yp').forEach(function(p){
+    p.addEventListener('click',function(){GL.y=+p.getAttribute('data-y');drawGoal()});
+    p.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();GL.y=+p.getAttribute('data-y');drawGoal()}});
+  });
+  document.getElementById('gl-grid').addEventListener('click',dueClick);
+  drawGoal();drawDues();
+}
+
+var _orig=window.renderCharts;
+window.renderCharts=async function(){
+  await _orig.apply(this,arguments);
+  try{await addCards()}catch(e){console.error('গ্রাফ কার্ড:',e)}
+};
+})();
+</script>
 </body>
 </html>
