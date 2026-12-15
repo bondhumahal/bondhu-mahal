@@ -4280,17 +4280,6 @@ function dueClick(e){
 
 function cardsHtml(years){
   var pills=years.length>1?'<div class="gl-yrs">'+years.map(function(y){return '<div class="gl-yp" data-y="'+y+'" role="button" tabindex="0">'+y+'</div>'}).join('')+'</div>':'';
-  return '<div class="gl-card" id="gl-card">'+
-    '<div class="gl-t">🎯 সঞ্চয় বনাম লক্ষ্যমাত্রা</div><div class="gl-s">লক্ষ্য শিট থেকে, মাসে মাসে জমার গতি</div>'+pills+
-    '<div class="gl-lab">কোন হিসাব দেখবেন বেছে নিন:</div>'+
-    '<div class="gl-seg"><button class="gl-sb on" id="gl-m0"></button><button class="gl-sb" id="gl-m1"></button></div>'+
-    '<div class="gl-now" id="gl-now"></div>'+
-    '<div class="gl-tiles"><div class="gl-tile"><span>এখন পর্যন্ত জমা</span><b id="gl-cur"></b></div><div class="gl-tile"><span>বছরের লক্ষ্য</span><b id="gl-goal"></b></div></div>'+
-    '<div class="gl-pr"><span>অগ্রগতি</span><b id="gl-pct"></b></div>'+
-    '<div class="gl-bar"><i id="gl-bar" style="width:0"></i></div>'+
-    '<div class="gl-lg"><span><i style="background:#6d28d9"></i>প্রকৃত জমা</span><span><i style="background:#9a8fc0"></i>লক্ষ্যের গতি (ড্যাশ)</span><span><i style="background:#c026d3"></i>এই হারে চললে (ডট)</span></div>'+
-    '<div style="position:relative;width:100%;height:230px"><canvas id="gl-cv" role="img" aria-label="মাসভিত্তিক ক্রমবর্ধমান সঞ্চয় ও লক্ষ্য"></canvas></div>'+
-    '<div class="gl-msg neu" id="gl-msg"></div></div>'+
     '<div class="gl-card">'+
     '<div class="gl-t">📋 চাঁদা পরিশোধের অবস্থা</div><div class="gl-s">গত ৬ মাস, ঘরে চাপ দিলে বিস্তারিত</div>'+
     '<div class="gl-tiles"><div class="gl-tile"><span>৬ মাসে মোট বকেয়া</span><b class="red" id="gl-due"></b></div><div class="gl-tile"><span>৬ মাসে মোট জরিমানা</span><b class="amb" id="gl-fine"></b></div></div>'+
@@ -4304,18 +4293,10 @@ async function addCards(){
   if(!host||host.querySelector('.error-box')||document.getElementById('gl-card')) return;
   var years=Object.keys(typeof YS_DATA!=='undefined'?YS_DATA:{}).map(Number).filter(function(y){return YS_DATA[y].some(function(v){return v>0})}).sort();
   if(!years.length) return;
-  var res=await Promise.all([loadLokkho(),loadBin()]);
-  LK=res[0];BIN=res[1];
   var now=new Date(),cy=(now.getMonth()===0&&now.getDate()<=15)?now.getFullYear()-1:now.getFullYear();
   GL.y=years.indexOf(cy)>=0?cy:years[years.length-1];GL.m=0;
   var html=cardsHtml(years),ys=host.querySelector('.ys-out');
   if(ys) ys.insertAdjacentHTML('afterend',html); else host.insertAdjacentHTML('afterbegin',html);
-  document.getElementById('gl-m0').onclick=function(){GL.m=0;drawGoal()};
-  document.getElementById('gl-m1').onclick=function(){GL.m=1;drawGoal()};
-  document.querySelectorAll('.gl-yp').forEach(function(p){
-    p.addEventListener('click',function(){GL.y=+p.getAttribute('data-y');drawGoal()});
-    p.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();GL.y=+p.getAttribute('data-y');drawGoal()}});
-  });
   document.getElementById('gl-grid').addEventListener('click',dueClick);
   drawDues();
 }
