@@ -4280,7 +4280,7 @@ function dueClick(e){
 
 function cardsHtml(years){
   var pills=years.length>1?'<div class="gl-yrs">'+years.map(function(y){return '<div class="gl-yp" data-y="'+y+'" role="button" tabindex="0">'+y+'</div>'}).join('')+'</div>':'';
-    '<div class="gl-card">'+
+  return '<div class="gl-card" id="gl-card">'+
     '<div class="gl-t">📋 চাঁদা পরিশোধের অবস্থা</div><div class="gl-s">গত ৬ মাস, ঘরে চাপ দিলে বিস্তারিত</div>'+
     '<div class="gl-tiles"><div class="gl-tile"><span>৬ মাসে মোট বকেয়া</span><b class="red" id="gl-due"></b></div><div class="gl-tile"><span>৬ মাসে মোট জরিমানা</span><b class="amb" id="gl-fine"></b></div></div>'+
     '<div class="gl-grid" id="gl-grid"></div>'+
