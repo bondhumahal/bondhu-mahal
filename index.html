@@ -4317,7 +4317,7 @@ async function addCards(){
     p.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();GL.y=+p.getAttribute('data-y');drawGoal()}});
   });
   document.getElementById('gl-grid').addEventListener('click',dueClick);
-  drawGoal();drawDues();
+  drawDues();
 }
 
 var _orig=window.renderCharts;
